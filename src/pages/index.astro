@@ -209,6 +209,7 @@ const t = getDictionary(Astro.locals.locale);
 
     // Captured once so the closures below keep the narrowed element types.
     const fields = [secret, expiry, password];
+    const controls = [...fields, ...form.querySelectorAll('button')];
 
     const formData = form.dataset;
     const serverError = formData.errorServer ?? '';
@@ -293,7 +294,12 @@ const t = getDictionary(Astro.locals.locale);
       resultStatus.classList.remove('is-error');
     };
 
-    const showResult = (payload: CreateApiResponse, preset: string, keyFragment: string): boolean => {
+    const showResult = (
+      payload: CreateApiResponse,
+      preset: string,
+      keyFragment: string,
+      suppliedPassword: string,
+    ): boolean => {
       // Both links are attached to this page's origin. Absolute URLs from the
       // response are never used, so neither the content key nor a host this
       // process may have misresolved can be sent to a third party.
@@ -310,8 +316,8 @@ const t = getDictionary(Astro.locals.locale);
       expiryValue.textContent = formatInstant(payload.expiresAt ?? '', expiryValue.dataset.locale ?? 'en');
       // The password leaves the form only when it was actually set, and only into
       // this page: it never returns in a response body and never enters a link.
-      passwordEcho.value = password.value;
-      passwordField.hidden = password.value.length === 0;
+      passwordEcho.value = suppliedPassword;
+      passwordField.hidden = suppliedPassword.length === 0;
       // The code carries the key, so it is drawn only once the link exists and
       // is torn down with the rest of the result.
       const drawn = drawQrCode(qrCanvas, shareLink);
@@ -321,6 +327,7 @@ const t = getDictionary(Astro.locals.locale);
       resultStatus.classList.remove('is-error');
       // The plaintext has left the page: drop it from the DOM as well.
       secret.value = '';
+      password.value = '';
       form.hidden = true;
       panel.hidden = false;
       panel.focus();
@@ -329,6 +336,7 @@ const t = getDictionary(Astro.locals.locale);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (submit.disabled || form.hidden) return;
       clearErrors();
 
       const invalid = validate();
@@ -338,12 +346,12 @@ const t = getDictionary(Astro.locals.locale);
         return;
       }
 
+      const plaintext = secret.value;
       const preset = expiry.value;
       const suppliedPassword = password.value;
-      let keyFragment = '';
 
       submit.setAttribute('aria-busy', 'true');
-      submit.disabled = true;
+      for (const control of controls) control.disabled = true;
       setButtonLabel(submit, submitBusy);
 
       try {
@@ -354,9 +362,9 @@ const t = getDictionary(Astro.locals.locale);
         const hasPassword = suppliedPassword.length > 0;
         const salt = hasPassword ? generatePasswordSalt() : null;
         const { contentKey, authKey } = await deriveSecretKeys(key, hasPassword ? suppliedPassword : null, salt);
-        keyFragment = encodeShareFragment(key, salt);
+        const keyFragment = encodeShareFragment(key, salt);
         const body = {
-          payload: await encryptPayload(secret.value, contentKey),
+          payload: await encryptPayload(plaintext, contentKey),
           expiresIn: preset,
           authHash: await hashAuthKey(authKey),
           passwordProtected: hasPassword,
@@ -379,14 +387,14 @@ const t = getDictionary(Astro.locals.locale);
           showError(null, typeof payloadBody.message === 'string' ? payloadBody.message : serverError);
           return;
         }
-        if (!showResult(payloadBody, preset, keyFragment)) {
+        if (!showResult(payloadBody, preset, keyFragment, suppliedPassword)) {
           showError(null, serverError);
         }
       } catch {
         showError(null, serverError);
       } finally {
         submit.removeAttribute('aria-busy');
-        submit.disabled = false;
+        for (const control of controls) control.disabled = false;
         setButtonLabel(submit, submitIdle);
       }
     });
@@ -427,9 +435,13 @@ const t = getDictionary(Astro.locals.locale);
       qrField.hidden = true;
       qrCanvas.width = 0;
       qrCanvas.height = 0;
-      // The echo sits outside the form, so form.reset() does not reach it: the
-      // password must not survive in the DOM once the next secret is on screen.
-      passwordEcho.value = '';
+      // Result fields live outside the form, and reset() does not restore input types.
+      for (const row of rows) row.field.value = '';
+      for (const field of [password, passwordEcho]) {
+        field.type = 'password';
+        const toggle = document.querySelector<HTMLButtonElement>(`[data-password-toggle="${field.id}"]`);
+        if (toggle) toggle.textContent = field.dataset.passwordLabelShow ?? '';
+      }
       passwordField.hidden = true;
       clearErrors();
       secret.focus();

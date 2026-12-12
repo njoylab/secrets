@@ -136,21 +136,16 @@ returns text and links as separate parts so the page renders prose as text. The
 allowed tokens and their labels are in `LEGAL_LINKS`; `tests/legal.test.ts` fails on
 an unknown or unused token. The operator identity — name, contact address and the
 umbrella documents of the main site — is the `OPERATOR` constant at the top of the
-same file. It ships as a placeholder and the operator name is also written into the
-prose, so replace both before deploying under your own identity: the published
-documents state the controller, and they must name whoever actually runs the
-service. `tests/legal.test.ts` fails when the prose and the constant disagree.
+same file. Both languages use that constant for the controller and contact
+details. Replace it before deploying under your own identity.
 
 The bundled policy omits a VAT number. Treat the legal text as a template for
 your own deployment, and review the identity, contact details, providers and
 retention statements before publishing it.
 
-The documents describe what the code does: hashed tokens, the browser-side
-ciphertext, the retention of `scripts/cleanup.mjs`, and the residual limits in the [security model](security.md). Where the implementation cannot back a promise they say so, so a revision
-must keep matching the code rather than the intention. The bundled text also
-describes the deployment it was written against — its host, its proxy and its
-providers. A deployment on a different stack must revise those paragraphs before
-the documents describe anything true.
+Keep the documents consistent with the token hashes, browser-side encryption,
+retention in `scripts/cleanup.mjs` and limitations in the [security model](security.md).
+Check any statements about providers and infrastructure against the deployment.
 
 ### Infrastructure retention policy
 

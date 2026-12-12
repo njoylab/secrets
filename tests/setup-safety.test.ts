@@ -5,9 +5,31 @@ import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { createSecret } from '../src/lib/secrets.ts';
+import { isolatedDatabaseUrl } from './database.ts';
 import { fetchSecretRow, sealedSecret, TEST_AUTH_HASH } from './helpers.ts';
 
 const run = promisify(execFile);
+
+it.each([
+  'postgres://localhost/sample_test',
+  'postgresql://127.0.0.1:5432/sample_test',
+  'postgres://[::1]/sample_test',
+])('accepts a local database at %s', (url) => {
+  expect(isolatedDatabaseUrl(url)).toBe(url);
+});
+
+it.each([
+  undefined,
+  'invalid',
+  'postgres://localhost/sample_test?host=example.invalid',
+  'postgres://localhost/sample_test?port=5555',
+  'postgres://localhost/sample_test#fragment',
+  'postgres://example.invalid/sample_test',
+  'postgres://localhost/sample',
+  'http://localhost/sample_test',
+])('rejects unsafe test database settings before connecting (%s)', (url) => {
+  expect(() => isolatedDatabaseUrl(url)).toThrow('Refusing to run the test suite');
+});
 
 it('never deletes existing rows during teardown after rejecting the database', async () => {
   const created = await createSecret({ payload: (await sealedSecret('synthetic guard fixture')).payload, expiresIn: '1h', authHash: TEST_AUTH_HASH });

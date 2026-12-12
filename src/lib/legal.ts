@@ -20,26 +20,13 @@
  */
 import { DEFAULT_LOCALE, type Locale } from './i18n.ts';
 
-/**
- * Identity of the party behind the service, as published on the operator's own
- * site. Changing the controller means changing only this object.
- *
- * The values here are placeholders. Replace every field, and the operator name
- * written into the documents below, before deploying: a privacy policy that
- * names the wrong controller is worse than no policy, and the test suite fails
- * if the prose and this object disagree.
- *
- * No VAT number is published. It is optional for this kind of notice, which the
- * controller identification in Articles 13-14 GDPR does not require, and it is
- * public registry data in any case. The name and the contact address are what
- * identify the controller here.
- */
+/** Shared by both languages. Self-hosted deployments must supply their own details. */
 export const OPERATOR = {
-  name: 'Example Operator S.r.l.',
-  contactEmail: 'privacy@example.com',
+  name: 'nJoyLab',
+  contactEmail: 'support@echovalue.dev',
   /** General documents of the main site, which cover the site rather than this tool. */
-  sitePrivacyUrl: 'https://example.com/privacy',
-  siteTermsUrl: 'https://example.com/terms',
+  sitePrivacyUrl: 'https://www.echovalue.dev/privacy',
+  siteTermsUrl: 'https://www.echovalue.dev/toc',
 } as const;
 
 export type LegalLinkKey = 'privacy' | 'terms' | 'sitePrivacy' | 'siteTerms' | 'contact' | 'turnstilePrivacy';
@@ -124,14 +111,14 @@ export type LegalDocumentKind = 'privacy' | 'terms';
 const privacyIt: LegalDocument = {
   title: 'Informativa privacy',
   summary: 'Quali dati trattiamo, per quanto tempo e come esercitare i tuoi diritti.',
-  updated: '2026-10-14',
+  updated: '2026-12-12',
   sections: [
     {
       heading: 'Titolare e finalità',
       blocks: [
         {
           kind: 'p',
-          text: "Il titolare è Example Operator S.r.l. Contatti: [[contact]]. Trattiamo i dati per fornire il servizio e prevenire abusi, sulla base del legittimo interesse (art. 6.1.f GDPR). Non servono account e non facciamo marketing, profilazione o decisioni automatizzate.",
+          text: `Il titolare è ${OPERATOR.name}. Puoi scriverci a [[contact]]. Trattiamo i dati per fornire il servizio e prevenire abusi, sulla base del legittimo interesse (art. 6.1.f GDPR). Non servono account e non facciamo marketing, profilazione o decisioni automatizzate.`,
         },
       ],
     },
@@ -143,7 +130,7 @@ const privacyIt: LegalDocument = {
           items: [
             'Contenuto cifrato, impronte dei token, impronta della chiave di verifica, indicazione della password e date di creazione e scadenza.',
             'Stato e data di lettura, annullamento o scadenza, consultabili dal link di controllo.',
-            'Indirizzo IP in chiaro nei contatori che limitano creazioni, letture e annullamenti.',
+            'Indirizzo IPv4 o prefisso IPv6 /64 in chiaro nei contatori che limitano creazioni, letture e annullamenti.',
             'Un cookie per ricordare la lingua scelta, valido un anno. Un CDN o un reverse proxy a monte può impostare altri cookie tecnici, secondo le funzioni attive su quella distribuzione.',
           ],
         },
@@ -175,7 +162,7 @@ const privacyIt: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'La cancellazione non elimina subito le copie nei registri del database (WAL) o nei backup. Per log tecnici e backup sotto il nostro controllo, la politica prevista è di massimo 7 giorni; la sua applicazione sull’infrastruttura resta da verificare. I dati conservati autonomamente dai fornitori seguono le rispettive politiche.',
+          text: 'La cancellazione non elimina subito le copie nei registri del database (WAL) o nei backup. I tempi di conservazione dei log tecnici e dei backup dipendono dalla configurazione dell’infrastruttura e dalle politiche dei fornitori.',
         },
       ],
     },
@@ -184,7 +171,7 @@ const privacyIt: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'L’applicazione non registra contenuti, password, token o corpi delle richieste. Proxy e hosting possono registrare IP, orari, percorsi richiesti e browser; i percorsi possono contenere i token, ma non la chiave dopo #. I server sono ospitati dal provider indicato nella documentazione del servizio, in un Paese riconosciuto dalla Commissione europea come adeguato per la protezione dei dati. Il provider di hosting e l’eventuale CDN a monte trattano indirizzi IP e metadati delle richieste per erogare i rispettivi servizi. Questi fornitori possono trattare i dati tecnici necessari ai rispettivi servizi. Eventuali ulteriori trasferimenti fuori dallo Spazio economico europeo richiedono le garanzie previste dal GDPR; puoi chiedere dettagli a [[contact]].',
+          text: 'L’applicazione non registra contenuti, password, token o corpi delle richieste. Proxy e hosting possono registrare IP, orari, percorsi richiesti e browser; i percorsi possono contenere i token, ma non la chiave dopo #. Il fornitore di hosting e l’eventuale CDN trattano indirizzi IP e metadati delle richieste per erogare il servizio. Per informazioni sui fornitori, sui luoghi di trattamento e sugli eventuali trasferimenti fuori dallo Spazio economico europeo puoi scrivere a [[contact]].',
         },
         {
           kind: 'p',
@@ -211,14 +198,14 @@ const privacyIt: LegalDocument = {
 const privacyEn: LegalDocument = {
   title: 'Privacy policy',
   summary: 'What data we process, how long we keep it and how to exercise your rights.',
-  updated: '2026-10-14',
+  updated: '2026-12-12',
   sections: [
     {
       heading: 'Controller and purposes',
       blocks: [
         {
           kind: 'p',
-          text: 'The controller is Example Operator S.r.l. Contact: [[contact]]. We process data to provide the service and prevent abuse, based on legitimate interest (Article 6(1)(f) GDPR). No account is required. We do not use data for marketing, profiling or automated decision-making.',
+          text: `The controller is ${OPERATOR.name}. Contact us at [[contact]]. We process data to provide the service and prevent abuse, based on legitimate interest (Article 6(1)(f) GDPR). No account is required. We do not use data for marketing, profiling or automated decision-making.`,
         },
       ],
     },
@@ -230,7 +217,7 @@ const privacyEn: LegalDocument = {
           items: [
             'Encrypted content, token hashes, a hash of the verification key, whether a password is set, and creation and expiry dates.',
             'The status and time of a read, cancellation or expiry, available through the control link.',
-            'Your IP address in cleartext in counters that limit creations, reads and cancellations.',
+            'Your IPv4 address or IPv6 /64 prefix in cleartext in counters that limit creations, reads and cancellations.',
             'A cookie that remembers your language choice for one year. A CDN or reverse proxy in front may set other technical cookies, depending on the features enabled on that deployment.',
           ],
         },
@@ -262,7 +249,7 @@ const privacyEn: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'Deletion does not immediately remove copies from database logs (WAL) or backups. For technical logs and backups under our control, the planned policy is a maximum of 7 days; enforcement on the infrastructure remains to be verified. Data retained independently by providers follows their own policies.',
+          text: 'Deletion does not immediately remove copies from database logs (WAL) or backups. Retention periods for technical logs and backups depend on infrastructure settings and provider policies.',
         },
       ],
     },
@@ -271,7 +258,7 @@ const privacyEn: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'The application does not log content, passwords, tokens or request bodies. A proxy and hosting provider may log IP addresses, times, requested paths and browsers; paths may include tokens, but never the key after #. The servers are hosted with the provider named in the service documentation, in a country the European Commission recognises as providing adequate data protection. The hosting provider and any CDN in front process IP addresses and request metadata to deliver their respective services. These providers may process the technical data needed for their respective services. Any further transfers outside the European Economic Area require GDPR safeguards; contact [[contact]] for details.',
+          text: 'The application does not log content, passwords, tokens or request bodies. A proxy and hosting provider may log IP addresses, times, requested paths and browsers. Paths may include tokens, but never the key after #. The hosting provider and any CDN process IP addresses and request metadata to deliver the service. For details about providers, processing locations and any transfers outside the European Economic Area, contact [[contact]].',
         },
         {
           kind: 'p',
@@ -298,14 +285,14 @@ const privacyEn: LegalDocument = {
 const termsIt: LegalDocument = {
   title: "Condizioni d’uso",
   summary: 'Un link, una sola lettura. Le regole e i limiti del servizio.',
-  updated: '2026-10-05',
+  updated: '2026-12-12',
   sections: [
     {
       heading: 'Il servizio',
       blocks: [
         {
           kind: 'p',
-          text: 'secrets è gestito da Example Operator S.r.l.: [[contact]]. Usandolo accetti queste condizioni. Puoi condividere testi fino a 50 KiB con un link monouso, una scadenza da un’ora a 30 giorni e una password opzionale. Il link di controllo mostra lo stato e permette di annullare il segreto. I contenuti restano tuoi. Il servizio non è destinato a minori.',
+          text: `${OPERATOR.name} gestisce secrets. Puoi scriverci a [[contact]]. Usandolo accetti queste condizioni. Puoi condividere testi fino a 50 KiB con un link monouso, una scadenza da un’ora a 30 giorni e una password opzionale. Il link di controllo mostra lo stato e permette di annullare il segreto. I contenuti restano tuoi. Il servizio non è destinato a minori.`,
         },
       ],
     },
@@ -345,7 +332,7 @@ const termsIt: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Il servizio è fornito così com’è, senza garanzie di continuità o recupero. Può essere modificato, interrotto o sospeso; applichiamo limiti alle richieste e possiamo bloccare gli abusi. Nei limiti di legge, Example Operator S.r.l. non risponde di danni indiretti, perdita di dati o mancato guadagno. Restano ferme le responsabilità non escludibili, incluse quelle per dolo o colpa grave, e i diritti dei consumatori.',
+          text: `Il servizio è fornito così com’è, senza garanzie di continuità o recupero. Può essere modificato, interrotto o sospeso; applichiamo limiti alle richieste e possiamo bloccare gli abusi. Nei limiti di legge, ${OPERATOR.name} non risponde di danni indiretti, perdita di dati o mancato guadagno. Restano ferme le responsabilità non escludibili, incluse quelle per dolo o colpa grave, e i diritti dei consumatori.`,
         },
       ],
     },
@@ -364,14 +351,14 @@ const termsIt: LegalDocument = {
 const termsEn: LegalDocument = {
   title: 'Terms of use',
   summary: 'One link, one read. The rules and limits of the service.',
-  updated: '2026-10-05',
+  updated: '2026-12-12',
   sections: [
     {
       heading: 'The service',
       blocks: [
         {
           kind: 'p',
-          text: 'secrets is operated by Example Operator S.r.l.: [[contact]]. By using it you accept these terms. You can share text up to 50 KiB through a one-time link, with an expiry from one hour to 30 days and an optional password. The control link shows the status and lets you cancel the secret. Your content remains yours. The service is not intended for minors.',
+          text: `${OPERATOR.name} operates secrets. Contact us at [[contact]]. By using it you accept these terms. You can share text up to 50 KiB through a one-time link, with an expiry from one hour to 30 days and an optional password. The control link shows the status and lets you cancel the secret. Your content remains yours. The service is not intended for minors.`,
         },
       ],
     },
@@ -411,7 +398,7 @@ const termsEn: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'The service is provided as is, with no guarantee of continuity or recovery. It may be changed, interrupted or suspended; request limits apply and we may block abuse. To the extent permitted by law, Example Operator S.r.l. is not liable for indirect damage, data loss or lost earnings. Liability that cannot legally be excluded, including for wilful misconduct or gross negligence, and consumer rights remain unaffected.',
+          text: `The service is provided as is, with no guarantee of continuity or recovery. It may be changed, interrupted or suspended; request limits apply and we may block abuse. To the extent permitted by law, ${OPERATOR.name} is not liable for indirect damage, data loss or lost earnings. Liability that cannot legally be excluded, including for wilful misconduct or gross negligence, and consumer rights remain unaffected.`,
         },
       ],
     },

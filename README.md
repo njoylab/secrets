@@ -83,7 +83,7 @@ guide before upgrading. Without trusted
 proxy configuration, users behind that proxy share one rate-limit quota. IPv6
 clients are counted per /64, so a whole IPv6 subnet shares one quota.
 
-Before public use, replace the operator placeholders and deployment-specific
+Before self-hosting, update `OPERATOR` and review the deployment-specific
 statements in `src/lib/legal.ts`. Check log redaction, backup retention, recovery,
 and the proxy configuration in the [operations guide](docs/operations.md).
 

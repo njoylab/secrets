@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import pg from 'pg';
+import { isolatedDatabaseUrl } from '../database.ts';
 import { encodeQr } from '../../src/lib/qr.ts';
+import { OPERATOR } from '../../src/lib/legal.ts';
 import { decodeShareFragment, deriveSecretKeys, encodeAuthKey } from '../../src/lib/content-crypto.ts';
 
-// The config validates the target before this destructive fixture can run.
-const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const pool = new pg.Pool({ connectionString: isolatedDatabaseUrl(process.env.TEST_DATABASE_URL) });
 test.beforeEach(async () => {
   await pool.query('TRUNCATE secrets, secret_receipts, rate_limits');
 });
@@ -146,6 +147,71 @@ test('rejects password and direct API bypasses without consumption and clears pa
   expect(outgoing.some((body) => body.includes(password))).toBe(false);
 });
 
+for (const password of ['', 'synthetic original']) {
+  test(`creation uses the submitted values ${password ? 'with' : 'without'} a password`, async ({ page }) => {
+    await page.goto('/');
+    await page.locator('#secret').fill('synthetic original content');
+    await page.locator('#create-password').fill(password);
+    await page.locator('#expiry').selectOption('1h');
+    const locked = await page.locator('#create-form').evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+      // Programmatic edits can still reach disabled inputs during key derivation.
+      form.querySelector<HTMLTextAreaElement>('#secret')!.value = 'synthetic changed content';
+      form.querySelector<HTMLInputElement>('#create-password')!.value = 'synthetic changed password';
+      form.querySelector<HTMLSelectElement>('#expiry')!.value = '30d';
+      return !form.querySelector('input:enabled, select:enabled, textarea:enabled, button:enabled');
+    });
+    expect(locked).toBe(true);
+    await expect(page.locator('#result-panel')).toBeVisible();
+    await expect(page.locator('#result-expiry-preset')).toHaveText('1 hour');
+    await expect(page.locator('#result-password')).toHaveValue(password);
+    await expect(page.locator('#result-password-field')).toBeVisible({ visible: Boolean(password) });
+    await expect(page.locator('#create-password')).toHaveValue('');
+    await page.goto(await page.locator('#result-link').inputValue());
+    await expect(page.locator('#open-password')).toHaveCount(password ? 1 : 0);
+    if (password) await page.locator('#open-password').fill(password);
+    await page.locator('#open-submit').click();
+    await expect(page.locator('#secret-text')).toHaveText('synthetic original content');
+  });
+}
+
+test('a failed creation unlocks the original form for retry', async ({ page }) => {
+  await page.goto('/');
+  await page.route('**/api/secrets', (route) => route.abort(), { times: 1 });
+  await page.locator('#secret').fill('synthetic retry');
+  await page.locator('#create-password').fill('synthetic password');
+  await page.locator('#create-submit').click();
+  await expect(page.locator('#create-status')).not.toBeEmpty();
+  await expect(page.locator('#create-form :disabled')).toHaveCount(0);
+  await expect(page.locator('#secret')).toHaveValue('synthetic retry');
+  await expect(page.locator('#create-password')).toHaveValue('synthetic password');
+  await page.locator('#create-submit').click();
+  await expect(page.locator('#result-panel')).toBeVisible();
+});
+
+test('another secret clears both links and masks both password fields again', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#secret').fill('synthetic first');
+  await page.locator('#create-password').fill('synthetic password');
+  await page.locator('[data-password-toggle="create-password"]').click();
+  await page.locator('#create-submit').click();
+  await page.locator('#result-password-toggle').click();
+  await expect(page.locator('#result-password')).toHaveAttribute('type', 'text');
+  await page.locator('#result-another').click();
+  for (const id of ['result-link', 'result-control-link', 'result-password', 'create-password']) {
+    await expect(page.locator('#' + id)).toHaveValue('');
+  }
+  for (const id of ['create-password', 'result-password']) {
+    await expect(page.locator('#' + id)).toHaveAttribute('type', 'password');
+    await expect(page.locator(`[data-password-toggle="${id}"]`)).toHaveText('Show password');
+  }
+  await page.locator('#secret').fill('synthetic second');
+  await page.locator('#create-password').fill('synthetic second password');
+  await page.locator('#create-submit').click();
+  await expect(page.locator('#result-password')).toBeVisible();
+  await expect(page.locator('#result-password')).toHaveAttribute('type', 'password');
+});
+
 test('accepts a 50 KiB secret and copies the generated link', async ({ page }) => {
   const text = 'a'.repeat(50 * 1024);
   const { share } = await create(page, text);
@@ -188,8 +254,9 @@ test('a tampered fragment key is refused without consuming, and the original lin
   await check.goto(control);
   await expect(check.locator('#control-state-pending')).toBeVisible();
   await check.close();
-  await page.goto('about:blank');
   await page.goto(share);
+  await expect(page).not.toHaveURL(/#/);
+  await expect(page.locator('#open-status')).toBeEmpty();
   await page.locator('#open-submit').click();
   await expect(page.locator('#secret-text')).toHaveText('synthetic tamper content');
 });
@@ -214,6 +281,36 @@ test('a reload asks for the original link and leaves the secret available', asyn
   );
   await page.goto(control);
   await expect(page.locator('#control-state-pending')).toBeVisible();
+});
+
+test('reopening in the same tab replaces the fragment without triggering a read', async ({ page }) => {
+  const { share } = await create(page, 'synthetic reopened', 'synthetic password');
+  let reveals = 0;
+  page.on('request', (req) => { if (req.url().endsWith('/api/secrets/reveal')) reveals++; });
+  await page.goto(share);
+  await page.reload();
+  await page.goto(share);
+  await expect(page).not.toHaveURL(/#/);
+  await page.goto(share.split('#')[0] + '#invalid');
+  await expect(page).not.toHaveURL(/#/);
+  await page.locator('#open-password').fill('synthetic password');
+  await page.locator('#open-submit').click();
+  await expect(page.locator('#open-status')).not.toBeEmpty();
+  await page.goto(share);
+  await expect(page).not.toHaveURL(/#/);
+  await expect(page.locator('#open-status')).toBeEmpty();
+  await page.locator('.skip-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#main$/);
+  await page.locator('nav.lang a[lang="it"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  await expect(page).not.toHaveURL(/#/);
+  expect(reveals).toBe(0);
+  await page.locator('#open-password').fill('synthetic password');
+  await page.locator('#open-submit').click();
+  await expect(page.locator('#secret-text')).toHaveText('synthetic reopened');
+  expect(reveals).toBe(1);
+  await expect(page.locator('nav.lang a[href*="#"]')).toHaveCount(0);
 });
 
 test('rejects a password that only exceeds the limit after NFKC normalisation', async ({ page }) => {
@@ -271,6 +368,21 @@ test('input limits, labels, keyboard access, languages and responsive layout', a
   await page.getByRole('link', { name: 'English', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('privacy and terms identify the operator and contact in both languages', async ({ page }) => {
+  for (const [path, siteUrl] of [['/privacy', OPERATOR.sitePrivacyUrl], ['/terms', OPERATOR.siteTermsUrl]] as const) {
+    await page.goto(path);
+    for (const lang of ['en', 'it']) {
+      await page.locator(`nav.lang a[lang="${lang}"]`).click();
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      const body = page.locator('.legal-body');
+      await expect(body).toContainText(OPERATOR.name);
+      await expect(body).not.toContainText('Example Operator');
+      await expect(body.locator(`a[href="mailto:${OPERATOR.contactEmail}"]`).first()).toBeVisible();
+      await expect(body.locator(`a[href="${siteUrl}"]`)).toBeVisible();
+    }
+  }
 });
 
 test('the footer links to the public repository in both languages', async ({ page }) => {

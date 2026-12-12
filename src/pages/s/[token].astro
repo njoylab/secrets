@@ -170,7 +170,7 @@ const presence = await peekSecretPresence(token);
   }
 
   /**
-   * Read the fragment once, then drop it from the address bar.
+   * Read the incoming fragment, then drop it from the address bar.
    *
    * The current history entry is replaced, so a later copy of the URL, a
    * synced history and a shared screen do not carry the content key. The key
@@ -187,20 +187,31 @@ const presence = await peekSecretPresence(token);
     return fragment;
   }
 
-  const openedFragment = takeFragment();
-
-  if (openedFragment) {
+  function updateLanguageLinks(openedFragment: ReturnType<typeof decodeShareFragment>): void {
     // Redirects inherit the fragment. It stays client-side across the locale redirect.
-    const fragment = encodeShareFragment(openedFragment.key, openedFragment.salt);
+    const fragment = openedFragment ? encodeShareFragment(openedFragment.key, openedFragment.salt) : '';
     for (const link of document.querySelectorAll<HTMLAnchorElement>('nav.lang a')) {
       link.hash = fragment;
     }
   }
 
   function initRevealFlow(): void {
-    if (!window.isSecureContext || !window.crypto?.subtle) return;
+    let openedFragment = takeFragment();
     const form = byId<HTMLFormElement>('open-form');
     const status = byId<HTMLElement>('open-status');
+    // Pasting the original URL into the same tab can navigate without reloading.
+    window.addEventListener('hashchange', () => {
+      if (!window.location.hash || window.location.hash === '#main') return;
+      const incoming = takeFragment();
+      if (!form || form.hidden) return;
+      openedFragment = incoming;
+      updateLanguageLinks(openedFragment);
+      if (status) {
+        status.textContent = '';
+        status.classList.remove('is-error');
+      }
+    });
+    if (!window.isSecureContext || !window.crypto?.subtle) return;
     const submit = byId<HTMLButtonElement>('open-submit');
     const password = byId<HTMLInputElement>('open-password');
     const secretPanel = byId<HTMLElement>('secret-panel');
@@ -222,8 +233,7 @@ const presence = await peekSecretPresence(token);
     const passwordTooLong = form.dataset.errorPasswordTooLong ?? '';
     const badKey = form.dataset.errorBadKey ?? '';
     const decryptionFailed = form.dataset.errorDecryptionFailed ?? '';
-    const fragmentKey = openedFragment?.key ?? null;
-    const salt = openedFragment?.salt ?? null;
+    updateLanguageLinks(openedFragment);
     const revealIdle = submit.dataset.labelIdle ?? submit.textContent ?? '';
     const revealBusy = submit.dataset.labelBusy ?? revealIdle;
     const copyIdle = copyButton.dataset.labelIdle ?? '';
@@ -269,11 +279,13 @@ const presence = await peekSecretPresence(token);
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (revealed) return;
+      if (revealed || submit.disabled) return;
 
       // Without a usable key nothing readable can come back. The server would
       // refuse the auth key anyway; this answers without a request.
       const passwordProtected = passwordMode === 'client';
+      const fragmentKey = openedFragment?.key ?? null;
+      const salt = openedFragment?.salt ?? null;
       if (!fragmentKey || passwordProtected !== Boolean(salt)) {
         fail(badKey);
         return;
@@ -348,6 +360,10 @@ const presence = await peekSecretPresence(token);
       } catch {
         fail(serverError);
       } finally {
+        if (revealed) {
+          openedFragment = null;
+          updateLanguageLinks(null);
+        }
         submit.removeAttribute('aria-busy');
         submit.disabled = false;
         setButtonLabel(submit, revealIdle);

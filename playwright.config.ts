@@ -1,13 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
+import { isolatedDatabaseUrl } from './tests/database.ts';
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
-if (!databaseUrl) throw new Error('TEST_DATABASE_URL is required for browser tests');
-const database = new URL(databaseUrl);
-if (!['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) ||
-    !decodeURIComponent(database.pathname).endsWith('_test')) {
-  throw new Error('Browser tests require a local *_test database');
-}
+const databaseUrl = isolatedDatabaseUrl(process.env.TEST_DATABASE_URL);
 process.env.DATABASE_URL = databaseUrl;
 
 export default defineConfig({

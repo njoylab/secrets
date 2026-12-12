@@ -49,6 +49,10 @@ current history entry after reading it. Language-switch links carry the key only
 in their fragment, which browsers preserve through the locale redirect without
 sending it to the server. Reloading a bare share URL loses the in-memory key; the
 page then says that nothing was consumed and asks for the original share link.
+Reopening it in the same tab also works when only the fragment changes. The
+page replaces the in-memory key, removes the fragment and waits for an explicit
+reveal. A malformed replacement clears the old key. The skip link to `#main`
+leaves the key alone.
 The key is deliberately not persisted in browser storage. The link the creator copies still
 contains the key, so a paste into chat includes it. That link opens a secret
 once. With a password, the link alone is not enough.
