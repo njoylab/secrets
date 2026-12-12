@@ -22,3 +22,9 @@ function normalizePath(pathname: string): string {
 export function robotsForPath(pathname: string): string {
   return INDEXABLE_PATHS.has(normalizePath(pathname)) ? INDEXABLE_ROBOTS : NOINDEX_ROBOTS;
 }
+
+/** Public metadata uses the HTTPS site URL even when the proxy talks HTTP to Astro. */
+export function canonicalForPath(pathname: string): string | null {
+  const path = normalizePath(pathname);
+  return INDEXABLE_PATHS.has(path) ? `https://secrets.echovalue.dev${path}` : null;
+}

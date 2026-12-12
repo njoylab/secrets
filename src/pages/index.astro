@@ -9,11 +9,12 @@ export const prerender = false;
 const t = getDictionary(Astro.locals.locale);
 ---
 
-<Layout title={t.create.title}>
+<Layout title={t.create.pageTitle}>
   <section id="create" class="section pt-nav no-border">
     <div class="container">
       <div class="tool-wrap">
         <h1>{t.create.title}</h1>
+        <p class="note mb-2">{t.meta.description}</p>
         <CreateForm />
         <ResultPanel />
       </div>

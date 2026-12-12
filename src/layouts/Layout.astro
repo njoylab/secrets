@@ -2,8 +2,7 @@
 import '../styles/dev-theme.css';
 import { getDictionary } from '../lib/i18n.ts';
 import { getConfig } from '../lib/env.ts';
-import { requestOriginFrom } from '../lib/http.ts';
-import { robotsForPath } from '../lib/seo.ts';
+import { canonicalForPath, robotsForPath } from '../lib/seo.ts';
 import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 
 interface Props {
@@ -21,11 +20,10 @@ const next = `${Astro.url.pathname}${Astro.url.search}`;
 const pageTitle = `${title} · ${t.meta.title}`;
 const pageDescription = description ?? t.meta.description;
 const robots = robotsForPath(Astro.url.pathname);
-const origin = requestOriginFrom(Astro.request);
-const canonical = origin === 'null' ? null : `${origin}${Astro.url.pathname}`;
+const canonical = canonicalForPath(Astro.url.pathname);
 const ogLocale = locale === 'it' ? 'it_IT' : 'en_US';
 const ogLocaleAlternate = locale === 'it' ? 'en_US' : 'it_IT';
-const ogImage = origin === 'null' ? null : `${origin}/images/echovalue-og.png`;
+const ogImage = canonical ? new URL('/images/echovalue-og.png', canonical).href : null;
 const here = Astro.url.pathname;
 const structuredData =
   here === '/'
@@ -33,6 +31,7 @@ const structuredData =
         '@context': 'https://schema.org',
         '@type': 'WebApplication',
         name: t.meta.title,
+        url: canonical,
         applicationCategory: 'SecurityApplication',
         operatingSystem: 'Any',
         browserRequirements: 'Requires a modern browser with JavaScript and Web Crypto',

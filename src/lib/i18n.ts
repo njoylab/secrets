@@ -31,6 +31,8 @@ export type Dictionary = {
   language: { label: string; it: string; en: string };
   create: {
     title: string;
+    pageTitle: string;
+    tools: string;
     secretLabel: string;
     secretHint: string;
     expiryLabel: string;
@@ -135,7 +137,7 @@ export type ErrorKey = keyof Dictionary['errors'];
 const it: Dictionary = {
   meta: {
     title: 'secrets',
-    description: 'Condividi un segreto con un link monouso.',
+    description: 'Cifra il testo nel browser e condividilo con un link monouso. Scegli la scadenza e una password facoltativa.',
     robots: NOINDEX_ROBOTS,
   },
   skipToContent: 'Vai al contenuto',
@@ -146,6 +148,8 @@ const it: Dictionary = {
 
   create: {
     title: 'Nuovo segreto',
+    pageTitle: 'Condividi testo cifrato con un link monouso',
+    tools: 'Altri strumenti echoValue per sviluppatori',
     secretLabel: 'Segreto',
     secretHint: 'Massimo 50 KiB',
     expiryLabel: 'Scadenza',
@@ -253,7 +257,7 @@ const it: Dictionary = {
 const en: Dictionary = {
   meta: {
     title: 'secrets',
-    description: 'Share a secret with a one-time link.',
+    description: 'Encrypt text in your browser and share it with a one-time link. Set an expiry and an optional password.',
     robots: NOINDEX_ROBOTS,
   },
   skipToContent: 'Skip to content',
@@ -264,6 +268,8 @@ const en: Dictionary = {
 
   create: {
     title: 'New secret',
+    pageTitle: 'Share encrypted text with a one-time link',
+    tools: 'More echoValue developer tools',
     secretLabel: 'Secret',
     secretHint: '50 KiB max',
     expiryLabel: 'Expires in',
